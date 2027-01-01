@@ -186,24 +186,24 @@ export function getLiturgyItems(c: CultoRecord): LiturgyRow[] {
 }
 
 const WA_GLYPHS = {
-  score: '\u{1F3BC}',
-  calendar: '\u{1F4C5}',
-  note: '\u{1F3B5}',
-  notes: '\u{1F3B6}',
-  hymn: '\u{1F64C}',
-  mic: '\u{1F3A4}',
-  choir: '\u{1F399}\uFE0F',
-  bread: '\u{1F35E}',
-  wine: '\u{1F377}',
-  keys: '\u{1F3B9}',
-  pin: '\u{1F4CC}',
+  score: '\u{1F3BC}',    // Cabeçalho
+  moon: '\u{1F319}',     // Data do Culto
+  walk: '\u{1F6B6}',     // Entrada e Saída
+  note: '\u{1F3B5}',     // Prelúdio e Poslúdio
+  church: '\u26EA',      // 1º / 2º / 3º Hino
+  mic: '\u{1F3A4}',      // Grupo de Cânticos
+  choir: '\u{1F465}',    // Coral
+  cross: '\u271D\uFE0F', // Santa Ceia (Título)
+  bread: '\u{1F35E}',    // Ceia — Pão
+  grapes: '\u{1F347}',   // Ceia — Vinho
+  pin: '\u{1F4CC}',      // Observações
 } as const;
 
 function formatSingleCultoBlock(c: CultoRecord, options: MessageOptions): string {
   const isEmoji = options.style === 'emoji';
   const lines: string[] = [];
   const tipoTag = c.tipo_culto && c.tipo_culto !== 'Comum' ? ` — ${c.tipo_culto}` : '';
-  const datePrefix = isEmoji ? `${WA_GLYPHS.calendar} ` : '';
+  const datePrefix = isEmoji ? `${WA_GLYPHS.moon} ` : '';
   lines.push(`${datePrefix}*${c.dia_semana}, ${formatDateBr(c.data)} (${c.periodo})${tipoTag}*`);
 
   if (!hasAnyMusic(c)) {
@@ -216,16 +216,16 @@ function formatSingleCultoBlock(c: CultoRecord, options: MessageOptions): string
 
   const p = (emoji: string) => (isEmoji ? `${emoji} ` : '• ');
 
-  if (c.entrada) lines.push(`${p(WA_GLYPHS.note)}Entrada: ${c.entrada}`);
-  if (c.preludio) lines.push(`${p(WA_GLYPHS.notes)}Prelúdio: ${c.preludio}`);
-  if (c.congregacao_1) lines.push(`${p(WA_GLYPHS.hymn)}1º Hino: ${c.congregacao_1}`);
+  if (c.entrada) lines.push(`${p(WA_GLYPHS.walk)}Entrada: ${c.entrada}`);
+  if (c.preludio) lines.push(`${p(WA_GLYPHS.note)}Prelúdio: ${c.preludio}`);
+  if (c.congregacao_1) lines.push(`${p(WA_GLYPHS.church)}1º Hino: ${c.congregacao_1}`);
   if (c.grupo_canticos) lines.push(`${p(WA_GLYPHS.mic)}Grupo de Cânticos: ${c.grupo_canticos}`);
   if (c.coral) lines.push(`${p(WA_GLYPHS.choir)}Coral: ${c.coral}`);
 
   if (hasCeia(c)) {
-    const ceiaTitle = isEmoji ? `${WA_GLYPHS.bread}${WA_GLYPHS.wine} *Santa Ceia*` : '*Santa Ceia*';
+    const ceiaTitle = isEmoji ? `${WA_GLYPHS.cross} *Santa Ceia*` : '*Santa Ceia*';
     const paoLead = isEmoji ? `  ${WA_GLYPHS.bread} ` : '  - ';
-    const vinhoLead = isEmoji ? `  ${WA_GLYPHS.wine} ` : '  - ';
+    const vinhoLead = isEmoji ? `  ${WA_GLYPHS.grapes} ` : '  - ';
     lines.push(ceiaTitle);
 
     if (options.compactCeia) {
@@ -241,10 +241,10 @@ function formatSingleCultoBlock(c: CultoRecord, options: MessageOptions): string
     }
   }
 
-  if (c.congregacao_2) lines.push(`${p(WA_GLYPHS.hymn)}2º Hino: ${c.congregacao_2}`);
-  if (c.congregacao_3) lines.push(`${p(WA_GLYPHS.hymn)}3º Hino: ${c.congregacao_3}`);
-  if (c.posludio) lines.push(`${p(WA_GLYPHS.keys)}Poslúdio: ${c.posludio}`);
-  if (c.saida) lines.push(`${p(WA_GLYPHS.note)}Saída: ${c.saida}`);
+  if (c.congregacao_2) lines.push(`${p(WA_GLYPHS.church)}2º Hino: ${c.congregacao_2}`);
+  if (c.congregacao_3) lines.push(`${p(WA_GLYPHS.church)}3º Hino: ${c.congregacao_3}`);
+  if (c.posludio) lines.push(`${p(WA_GLYPHS.note)}Poslúdio: ${c.posludio}`);
+  if (c.saida) lines.push(`${p(WA_GLYPHS.walk)}Saída: ${c.saida}`);
 
   if (options.includeObservations && c.observacoes) {
     lines.push(isEmoji ? `${WA_GLYPHS.pin} Obs.: ${c.observacoes}` : `Obs.: ${c.observacoes}`);
