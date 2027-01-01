@@ -1,5 +1,13 @@
-import { useState } from 'react';
-import { Copy, Check, PaperPlaneTilt, TextAlignLeft, Sparkle } from '@phosphor-icons/react';
+import { useState, useEffect, useRef } from 'react';
+import {
+  Copy,
+  Check,
+  PaperPlaneTilt,
+  TextAlignLeft,
+  Sparkle,
+  PencilSimple,
+  ArrowCounterClockwise,
+} from '@phosphor-icons/react';
 import type { MessageOptions } from '../types/repertorio';
 
 interface MessagePreviewPanelProps {
@@ -18,15 +26,36 @@ export function MessagePreviewPanel({
   onChangeOptions,
 }: MessagePreviewPanelProps) {
   const [copied, setCopied] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [draftText, setDraftText] = useState(messageText);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Sempre que o culto, período ou opções mudam, atualiza o texto base automaticamente
+  useEffect(() => {
+    setDraftText(messageText);
+    setIsEditing(false);
+  }, [messageText]);
+
+  // Dá foco ao textarea quando entra no modo de edição
+  useEffect(() => {
+    if (isEditing && textareaRef.current) {
+      const el = textareaRef.current;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+  }, [isEditing]);
+
+  const activeText = draftText;
+  const isEdited = draftText !== messageText;
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(messageText);
+      await navigator.clipboard.writeText(activeText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch {
       const ta = document.createElement('textarea');
-      ta.value = messageText;
+      ta.value = activeText;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
@@ -38,16 +67,23 @@ export function MessagePreviewPanel({
     }
   };
 
-  const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(messageText)}`;
+  const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(activeText)}`;
 
   return (
     <aside className="lg:sticky lg:top-6">
       <div className="overflow-hidden rounded-2xl border border-ivory-200 bg-white shadow-sm shadow-brand-950/5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ivory-100 bg-gold-50/50 px-5 py-4">
           <div>
-            <h2 className="font-display text-base font-semibold tracking-tight text-ink">
-              Mensagem para o Grupo
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="font-display text-base font-semibold tracking-tight text-ink">
+                Mensagem para o Grupo
+              </h2>
+              {isEdited && (
+                <span className="rounded-full bg-gold-100 px-2 py-0.5 text-[11px] font-medium text-gold-700">
+                  Editada
+                </span>
+              )}
+            </div>
             <p className="mt-0.5 text-xs text-ink-muted">
               {subtitle} · {cultosCount} {cultosCount === 1 ? 'culto' : 'cultos'}
             </p>
@@ -117,11 +153,67 @@ export function MessagePreviewPanel({
           </label>
         </div>
 
-        {/* Texto formatado */}
-        <div className="max-h-[460px] overflow-y-auto bg-ivory-50/45 px-5 py-4">
-          <pre className="whitespace-pre-wrap font-mono text-[13px] leading-relaxed text-ink">
-            {messageText}
-          </pre>
+        {/* Área da mensagem (visualização ou edição) */}
+        {isEditing ? (
+          <div className="bg-white p-4">
+            <label htmlFor="custom-message-editor" className="mb-1.5 block text-xs font-medium text-ink-muted">
+              Edite ou adicione avisos livremente antes de enviar:
+            </label>
+            <textarea
+              id="custom-message-editor"
+              ref={textareaRef}
+              value={draftText}
+              onChange={(e) => setDraftText(e.target.value)}
+              rows={15}
+              className="w-full resize-y rounded-xl border border-gold-500 bg-ivory-50/40 p-3.5 font-mono text-[13px] leading-relaxed text-ink outline-none ring-2 ring-gold-500/20"
+            />
+          </div>
+        ) : (
+          <div className="max-h-[460px] overflow-y-auto bg-ivory-50/45 px-5 py-4">
+            <pre className="whitespace-pre-wrap font-mono text-[13px] leading-relaxed text-ink">
+              {activeText}
+            </pre>
+          </div>
+        )}
+
+        {/* Botão Editar mensagem logo abaixo da mensagem */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ivory-100 bg-ivory-50/50 px-4 py-2.5">
+          <button
+            type="button"
+            onClick={() => setIsEditing((prev) => !prev)}
+            disabled={cultosCount === 0}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition active:scale-[0.98] disabled:opacity-50 ${
+              isEditing
+                ? 'bg-brand-900 text-white hover:bg-brand-950'
+                : 'border border-ivory-300 bg-white text-ink hover:border-gold-500 hover:bg-gold-50/60'
+            }`}
+          >
+            {isEditing ? (
+              <>
+                <Check size={14} weight="bold" className="text-gold-400" />
+                Concluir edição
+              </>
+            ) : (
+              <>
+                <PencilSimple size={14} weight="regular" className="text-brand-800" />
+                Editar mensagem
+              </>
+            )}
+          </button>
+
+          {isEdited && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraftText(messageText);
+                setIsEditing(false);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-ivory-100 hover:text-ink"
+            >
+              <ArrowCounterClockwise size={13} weight="regular" />
+              Restaurar original
+            </button>
+          )}
         </div>
 
         {/* Ações de envio */}
